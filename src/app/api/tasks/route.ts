@@ -7,15 +7,9 @@ export async function GET(request: Request) {
   const { searchParams } = new URL(request.url)
   const projectId = searchParams.get("projectId")
 
-  if (!projectId) {
-    return NextResponse.json({ error: "projectId is required" }, { status: 400 })
-  }
-
-  const allTasks = await db
-    .select()
-    .from(tasks)
-    .where(eq(tasks.projectId, projectId))
-    .orderBy(tasks.createdAt)
+  const allTasks = projectId
+    ? await db.select().from(tasks).where(eq(tasks.projectId, projectId)).orderBy(tasks.createdAt)
+    : await db.select().from(tasks).orderBy(tasks.createdAt)
 
   return NextResponse.json(allTasks)
 }

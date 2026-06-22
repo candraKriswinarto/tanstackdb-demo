@@ -1,16 +1,10 @@
 "use client"
 
-import { useEffect, useState, useCallback } from "react"
-import { Loader2 } from "lucide-react"
+import { useState, useCallback } from "react"
+import { useLiveQuery, eq } from "@tanstack/react-db"
+import { tasksCollection as tasksCol, type Task } from "../../collections/tasksCollection"
 import TaskItem from "./TaskItem"
 import AddTaskForm from "./AddTaskForm"
-
-interface Task {
-  id: string
-  title: string
-  completed: boolean
-  projectId: string
-}
 
 type Filter = "all" | "active" | "done"
 
@@ -19,34 +13,63 @@ interface TaskListProps {
 }
 
 export default function TaskList({ selectedProjectId }: TaskListProps) {
-  const [tasks, setTasks] = useState<Task[]>([])
-  const [loading, setLoading] = useState(false)
   const [filter, setFilter] = useState<Filter>("all")
+  const [pendingIds, setPendingIds] = useState<Set<string>>(new Set())
 
-  const fetchTasks = useCallback(async () => {
-    if (!selectedProjectId) {
-      setTasks([])
-      return
-    }
-    const res = await fetch(`/api/tasks?projectId=${selectedProjectId}`)
-    if (res.ok) {
-      setTasks(await res.json())
-    }
-  }, [selectedProjectId])
+  const { data: tasks = [] } = useLiveQuery(
+    (q) =>
+      selectedProjectId
+        ? q
+            .from({ tasks: tasksCol })
+            .where(({ tasks }) => eq(tasks.projectId, selectedProjectId))
+        : undefined,
+    [selectedProjectId],
+  )
 
-  useEffect(() => {
-    setLoading(true)
-    fetchTasks().finally(() => setLoading(false))
-  }, [fetchTasks])
+  const handleAdd = useCallback(
+    async (title: string) => {
+      const id = crypto.randomUUID()
+      setPendingIds((prev) => new Set(prev).add(id))
+      const tx = tasksCol.insert({
+        id,
+        title,
+        projectId: selectedProjectId!,
+        completed: false,
+        createdAt: new Date().toISOString(),
+      })
+      await tx.isPersisted.promise
+      setPendingIds((prev) => {
+        const next = new Set(prev)
+        next.delete(id)
+        return next
+      })
+    },
+    [selectedProjectId],
+  )
 
-  async function handleAdd(title: string) {
-    await fetch("/api/tasks", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ title, projectId: selectedProjectId }),
-    })
-    await fetchTasks()
-  }
+  const handleToggle = useCallback(
+    async (task: Task) => {
+      setPendingIds((prev) => new Set(prev).add(task.id))
+      const tx = tasksCol.update(task.id, (draft) => {
+        draft.completed = !task.completed
+      })
+      await tx.isPersisted.promise
+      setPendingIds((prev) => {
+        const next = new Set(prev)
+        next.delete(task.id)
+        return next
+      })
+    },
+    [],
+  )
+
+  const handleDelete = useCallback(
+    async (task: Task) => {
+      const tx = tasksCol.delete(task.id)
+      await tx.isPersisted.promise
+    },
+    [],
+  )
 
   const projectTasks = tasks
   const filteredTasks = projectTasks.filter((t) => {
@@ -84,10 +107,6 @@ export default function TaskList({ selectedProjectId }: TaskListProps) {
           <p className="text-sm text-muted-foreground text-center py-12">
             Select a project to see its tasks
           </p>
-        ) : loading ? (
-          <div className="flex items-center justify-center py-12">
-            <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
-          </div>
         ) : filteredTasks.length === 0 ? (
           <p className="text-sm text-muted-foreground text-center py-12">
             {projectTasks.length === 0
@@ -100,8 +119,9 @@ export default function TaskList({ selectedProjectId }: TaskListProps) {
               <TaskItem
                 key={task.id}
                 task={task}
-                onToggle={fetchTasks}
-                onDelete={fetchTasks}
+                isPending={pendingIds.has(task.id)}
+                onToggle={handleToggle}
+                onDelete={handleDelete}
               />
             ))}
           </div>
