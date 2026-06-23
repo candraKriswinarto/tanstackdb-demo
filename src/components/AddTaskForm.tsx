@@ -1,6 +1,7 @@
 "use client"
 
 import { useState } from "react"
+import { toast } from "sonner"
 
 interface AddTaskFormProps {
   onAdd: (title: string) => Promise<void>
@@ -13,8 +14,13 @@ export default function AddTaskForm({ onAdd }: AddTaskFormProps) {
     e.preventDefault()
     const trimmed = title.trim()
     if (!trimmed) return
-    await onAdd(trimmed)
-    setTitle("")
+    try {
+      await onAdd(trimmed)
+      toast.success("Task added successfully.")
+      setTitle("")
+    } catch {
+      toast.error("Failed to save. Changes rolled back.")
+    }
   }
 
   return (

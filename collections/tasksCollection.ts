@@ -26,33 +26,45 @@ export const tasksCollection = createCollection(
 
     onInsert: async ({ transaction }) => {
       await Promise.all(
-        transaction.mutations.map((m) =>
-          fetch("/api/tasks", {
+        transaction.mutations.map(async (m) => {
+          const res = await fetch("/api/tasks", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify(m.modified),
           })
-        )
+          if (!res.ok) {
+            await new Promise((r) => setTimeout(r, 0))
+            throw new Error("Failed to insert task")
+          }
+        })
       )
     },
 
     onUpdate: async ({ transaction }) => {
       await Promise.all(
-        transaction.mutations.map((m) =>
-          fetch(`/api/tasks/${m.original.id}`, {
+        transaction.mutations.map(async (m) => {
+          const res = await fetch(`/api/tasks/${m.original.id}`, {
             method: "PATCH",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify(m.changes),
           })
-        )
+          if (!res.ok) {
+            await new Promise((r) => setTimeout(r, 0))
+            throw new Error("Failed to update task")
+          }
+        })
       )
     },
 
     onDelete: async ({ transaction }) => {
       await Promise.all(
-        transaction.mutations.map((m) =>
-          fetch(`/api/tasks/${m.original.id}`, { method: "DELETE" })
-        )
+        transaction.mutations.map(async (m) => {
+          const res = await fetch(`/api/tasks/${m.original.id}`, { method: "DELETE" })
+          if (!res.ok) {
+            await new Promise((r) => setTimeout(r, 0))
+            throw new Error("Failed to delete task")
+          }
+        })
       )
     },
   })

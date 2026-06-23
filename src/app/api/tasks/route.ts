@@ -15,6 +15,7 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
+  // throw new Error("Simulated DB error")
   const { title, projectId } = await request.json()
   const [task] = await db.insert(tasks).values({ title, projectId }).returning()
   return NextResponse.json(task, { status: 201 })

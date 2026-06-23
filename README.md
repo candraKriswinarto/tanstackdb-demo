@@ -1,36 +1,64 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Taskflow
+
+A full-stack task management application built with Next.js, TanStack React DB, Drizzle ORM, and Neon Postgres.
+
+## Tech Stack
+
+- **Framework:** Next.js 16 + React 19
+- **Styling:** Tailwind CSS v4 + shadcn/ui (Base UI)
+- **Database:** Neon Serverless Postgres + Drizzle ORM
+- **State Management:** TanStack React DB (optimistic collections with live queries)
+- **UI:** Lucide icons, sonner toasts
+
+## Features
+
+- Create and manage projects with live task counts
+- Add, toggle, and delete tasks with optimistic UI updates
+- Filter tasks by status (all / active / done)
+- Real-time sync indicators for pending mutations
+- Toast notifications for success/failure feedback
 
 ## Getting Started
 
-First, run the development server:
-
 ```bash
+# Install dependencies
+npm install
+
+# Set up environment
+cp .env.example .env.local  # Add your Neon database URL
+
+# Push schema and seed data
+npm run db:push
+npm run db:seed
+
+# Start dev server
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000](http://localhost:3000) to see the app.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Scripts
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Script | Description |
+|---|---|
+| `npm run dev` | Start dev server |
+| `npm run build` | Build for production |
+| `npm run start` | Start production server |
+| `npm run lint` | Run ESLint |
+| `npm run db:push` | Push schema to database |
+| `npm run db:seed` | Seed sample data |
+| `npm run db:studio` | Open Drizzle Studio |
 
-## Learn More
+## Project Structure
 
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```
+├── collections/        # TanStack DB collection definitions
+├── db/                 # Database schema, client, seed
+├── src/
+│   ├── app/
+│   │   ├── api/        # Route handlers (projects, tasks)
+│   │   ├── layout.tsx  # Root layout with providers
+│   │   └── page.tsx    # Entry point
+│   └── components/     # UI components (ProjectList, TaskList, etc.)
+└── drizzle.config.ts   # Drizzle Kit config
+```

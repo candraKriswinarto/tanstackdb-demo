@@ -1,5 +1,6 @@
 "use client"
 
+import { toast } from "sonner"
 import type { Task } from "../../collections/tasksCollection"
 
 interface TaskItemProps {
@@ -17,7 +18,14 @@ export default function TaskItem({ task, isPending, onToggle, onDelete }: TaskIt
       }`}
     >
       <button
-        onClick={() => onToggle(task)}
+        onClick={async () => {
+          try {
+            await onToggle(task)
+            toast.success("Task updated.")
+          } catch {
+            toast.error("Failed to update. Changes rolled back.")
+          }
+        }}
         className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 transition-colors ${
           task.completed
             ? "border-primary bg-primary text-primary-foreground"
@@ -47,7 +55,14 @@ export default function TaskItem({ task, isPending, onToggle, onDelete }: TaskIt
         <span className="inline-block h-2 w-2 rounded-full bg-amber-400 animate-pulse shrink-0" />
       )}
       <button
-        onClick={() => onDelete(task)}
+        onClick={async () => {
+          try {
+            await onDelete(task)
+            toast.success("Task deleted.")
+          } catch {
+            toast.error("Failed to delete. Changes rolled back.")
+          }
+        }}
         className="shrink-0 rounded p-1 text-muted-foreground/40 opacity-0 transition-all hover:bg-destructive/10 hover:text-destructive group-hover:opacity-100"
       >
         <svg className="h-4 w-4" fill="none" viewBox="0 0 16 16">
